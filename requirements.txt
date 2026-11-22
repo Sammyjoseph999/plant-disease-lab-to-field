@@ -7,3 +7,4 @@ pandas>=2.1
 matplotlib>=3.8
 scikit-learn>=1.4
 pytest>=8
+coremltools>=8.0; sys_platform == "darwin"
