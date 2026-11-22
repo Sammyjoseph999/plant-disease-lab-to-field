@@ -1,0 +1,45 @@
+method,field_labels_per_class,seed,accuracy
+"Part A model, whole image",0,0,0.2702702702702703
+"Part A model, crops, averaged",0,0,0.2927927927927928
+"Part A model, crops, most confident",0,0,0.26126126126126126
+"Heavy augmentation, whole image",0,0,0.33783783783783783
+"Heavy augmentation, crops, averaged",0,0,0.36936936936936937
+"Heavy augmentation, crops, most confident",0,0,0.34684684684684686
+Linear probe on frozen ImageNet features,0,0,0.32432432432432434
+Linear probe on frozen ImageNet features,5,0,0.34684684684684686
+Linear probe on frozen ImageNet features,5,1,0.3333333333333333
+Linear probe on frozen ImageNet features,5,2,0.3333333333333333
+Linear probe on frozen ImageNet features,10,0,0.4369369369369369
+Linear probe on frozen ImageNet features,10,1,0.4144144144144144
+Linear probe on frozen ImageNet features,10,2,0.42792792792792794
+Linear probe on frozen ImageNet features,20,0,0.5135135135135135
+Linear probe on frozen ImageNet features,20,1,0.4954954954954955
+Linear probe on frozen ImageNet features,20,2,0.481981981981982
+Linear probe on frozen PlantVillage model features,0,0,0.22972972972972974
+Linear probe on frozen PlantVillage model features,5,0,0.3783783783783784
+Linear probe on frozen PlantVillage model features,5,1,0.3783783783783784
+Linear probe on frozen PlantVillage model features,5,2,0.38738738738738737
+Linear probe on frozen PlantVillage model features,10,0,0.4099099099099099
+Linear probe on frozen PlantVillage model features,10,1,0.45495495495495497
+Linear probe on frozen PlantVillage model features,10,2,0.45495495495495497
+Linear probe on frozen PlantVillage model features,20,0,0.5315315315315315
+Linear probe on frozen PlantVillage model features,20,1,0.481981981981982
+Linear probe on frozen PlantVillage model features,20,2,0.5
+Fine-tune from PlantVillage model,5,0,0.49099099099099097
+Fine-tune from ImageNet,5,0,0.3783783783783784
+Fine-tune from PlantVillage model,5,1,0.4189189189189189
+Fine-tune from ImageNet,5,1,0.3153153153153153
+Fine-tune from PlantVillage model,5,2,0.45495495495495497
+Fine-tune from ImageNet,5,2,0.35135135135135137
+Fine-tune from PlantVillage model,10,0,0.5225225225225225
+Fine-tune from ImageNet,10,0,0.44144144144144143
+Fine-tune from PlantVillage model,10,1,0.46846846846846846
+Fine-tune from ImageNet,10,1,0.45045045045045046
+Fine-tune from PlantVillage model,10,2,0.4954954954954955
+Fine-tune from ImageNet,10,2,0.45045045045045046
+Fine-tune from PlantVillage model,20,0,0.6351351351351351
+Fine-tune from ImageNet,20,0,0.6081081081081081
+Fine-tune from PlantVillage model,20,1,0.6081081081081081
+Fine-tune from ImageNet,20,1,0.5855855855855856
+Fine-tune from PlantVillage model,20,2,0.6261261261261262
+Fine-tune from ImageNet,20,2,0.5540540540540541
