@@ -1,6 +1,6 @@
 # Plant disease: from lab photos to field photos
 
-**Question.** Plant disease classifiers trained on PlantVillage report 99% accuracy. How much of that is real, and how much survives on photos taken outside the lab?
+**Question.** Plant disease classifiers trained on PlantVillage report 99% accuracy. How much of that is real, how much survives on photos taken outside the lab, and what closes the gap?
 
 ![Accuracy](images/accuracy.png)
 
@@ -27,10 +27,36 @@ Chance is 3.6% (uniform) or 7.4% (always the commonest class).
 
 ![Field recall by class](images/field_by_class.png)
 
+## Results (part B): what closes the gap?
+
+All scored on the same 222 clean PlantDoc test images (its test set minus anything within 4 hash bits of a PlantDoc training image). Few-shot rows are the mean of 3 random draws of field photos, with the range.
+
+| Method | Field labels per class | Field accuracy |
+|---|---|---|
+| Part A model | 0 | 27.0% |
+| Linear probe on frozen ImageNet features, trained on lab photos | 0 | 32.4% |
+| Heavy augmentation | 0 | 33.8% |
+| Heavy augmentation + averaged test-time crops | 0 | 36.9% |
+| Fine-tune from ImageNet | 5 | 34.8% (31.5–37.8) |
+| Fine-tune the lab model | 5 | 45.5% (41.9–49.1) |
+| Fine-tune the lab model | 10 | 49.5% (46.8–52.3) |
+| Fine-tune from ImageNet | 20 | 58.3% (55.4–60.8) |
+| Fine-tune the lab model | 20 | 62.3% (60.8–63.5) |
+
+![Few-shot](images/few_shot.png)
+
+- **Heavy augmentation and test-time crops help, for free.** Together they add 9.9 points in the field (paired 95% interval 4.1–16.2) and cost nothing in the lab (98.1% vs 98.3%). The model is still wrong about two times in three.
+- **Fine-tuning on lab photos makes the features worse for the field.** A linear probe on frozen ImageNet features trained on lab photos beats the fine-tuned lab model (32.4% vs 27.0%, not tested for significance); a probe on the fine-tuned model's own features does worst (23.0%).
+- **A few field labels beat every lab-only fix.** Fine-tuning the lab model on 5 field photos per class (about 140 in all) adds 12.2 points over the best label-free method (seed 0; paired interval 4.5–19.8). With 20 per class it reaches 62%.
+- **The lab model is still a good starting point when labels are scarce:** 10.7 points ahead of ImageNet at 5 per class, 4.0 at 20.
+- **Grad-CAM shows some right answers for the wrong reason.** In the notebook's examples, correct field answers for tomato late blight and grape black rot have their heat on the fruit, not the diseased leaf. A dozen heat maps are anecdotes, so the fixes are judged by accuracy.
+
+![Grad-CAM](images/gradcam.png)
+
 ## Coming next
 
-- **Part B.** Grad-CAM on lab vs field images, and fixes: heavier augmentation, background cropping, frozen DINOv2/CLIP features with a linear probe, and fine-tuning with 5/10/20 field images per class.
-- **Part C.** Int8 quantisation or Core ML export: size, latency and accuracy on a phone-sized budget.
+- **Part C.** Int8 quantisation or Core ML export of the best model: size, latency and field accuracy on a phone-sized budget.
+- A frozen self-supervised backbone (DINOv2 or CLIP) as the probe, once its weights are added.
 
 ## Method
 
@@ -56,6 +82,9 @@ python scripts/fetch_data.py                   # about 3.5 GB on disk, into data
 PYTHONPATH=. python scripts/build_index.py     # file index, leaf ids, hashes
 PYTHONPATH=. python scripts/part_a.py          # trains two models
 PYTHONPATH=. python scripts/summarise_a.py
+PYTHONPATH=.:scripts python scripts/train_heavy.py   # part B
+PYTHONPATH=.:scripts python scripts/part_b.py
+PYTHONPATH=.:scripts python scripts/lab_check.py
 pytest -q
 ```
 
@@ -63,9 +92,10 @@ Then run `notebook.ipynb`.
 
 ## Limits
 
-- One architecture, one seed, three epochs. The lab-vs-field gap is far larger than any of these would move, but the 1-point split effect could shift with other settings.
+- One architecture, one training seed, three epochs (few-shot runs use three draws). The lab-vs-field gap is far larger than any of these would move, but the 1-point split effect could shift with other settings.
 - The leaf split relies on file names where the authors' map is missing (6 classes); about 4% of same-leaf pairs straddle a block edge there.
-- PlantDoc images often show several leaves or whole plants, while PlantVillage shows one leaf on a plain background. Part of the gap is framing, which part B tests with cropping.
+- PlantDoc images often show several leaves or whole plants, while PlantVillage shows one leaf on a plain background. Test-time crops recover only part of the gap (3 points on top of heavy augmentation, not significant on its own).
+- The clean field test set is small (222 images, 3–12 per class), so per-class field numbers are noisy.
 
 ## License
 
