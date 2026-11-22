@@ -1,0 +1,29 @@
+class,images,recall,most_often_predicted,share
+Apple___Cedar_apple_rust,88,0.0,Grape___Black_rot,0.375
+Tomato___Spider_mites Two-spotted_spider_mite,2,0.0,Grape___Black_rot,1.0
+Soybean___healthy,65,0.0,Blueberry___healthy,0.35384615384615387
+Tomato___Tomato_mosaic_virus,54,0.0,Tomato___Tomato_Yellow_Leaf_Curl_Virus,0.2777777777777778
+Peach___healthy,111,0.0,Tomato___Late_blight,0.23423423423423423
+Tomato___Bacterial_spot,108,0.009259259259259259,Tomato___Early_blight,0.25
+Tomato___Leaf_Mold,91,0.02197802197802198,Tomato___Late_blight,0.5054945054945055
+Tomato___healthy,63,0.031746031746031744,Tomato___Late_blight,0.3492063492063492
+Cherry_(including_sour)___healthy,56,0.05357142857142857,Grape___Black_rot,0.375
+Corn_(maize)___Common_rust_,115,0.11304347826086956,Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot,0.5652173913043478
+Potato___Early_blight,116,0.1724137931034483,Tomato___Late_blight,0.2672413793103448
+Potato___Late_blight,103,0.17475728155339806,Tomato___Late_blight,0.47572815533980584
+"Pepper,_bell___healthy",61,0.19672131147540983,Tomato___Tomato_Yellow_Leaf_Curl_Virus,0.22950819672131148
+Grape___healthy,69,0.2028985507246377,Grape___Black_rot,0.391304347826087
+Corn_(maize)___Northern_Leaf_Blight,189,0.20634920634920634,Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot,0.708994708994709
+Apple___Apple_scab,92,0.20652173913043478,Apple___Apple_scab,0.20652173913043478
+Apple___healthy,91,0.21978021978021978,Blueberry___healthy,0.26373626373626374
+Raspberry___healthy,118,0.2288135593220339,Tomato___Late_blight,0.2542372881355932
+Blueberry___healthy,114,0.2543859649122807,Grape___Black_rot,0.39473684210526316
+"Pepper,_bell___Bacterial_spot",68,0.29411764705882354,"Pepper,_bell___Bacterial_spot",0.29411764705882354
+Strawberry___healthy,96,0.3020833333333333,Strawberry___healthy,0.3020833333333333
+Tomato___Septoria_leaf_spot,146,0.3219178082191781,Tomato___Septoria_leaf_spot,0.3219178082191781
+Tomato___Early_blight,86,0.4418604651162791,Tomato___Early_blight,0.4418604651162791
+Tomato___Tomato_Yellow_Leaf_Curl_Virus,75,0.4666666666666667,Tomato___Tomato_Yellow_Leaf_Curl_Virus,0.4666666666666667
+Squash___Powdery_mildew,128,0.609375,Squash___Powdery_mildew,0.609375
+Tomato___Late_blight,107,0.6915887850467289,Tomato___Late_blight,0.6915887850467289
+Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot,68,0.7352941176470589,Corn_(maize)___Cercospora_leaf_spot Gray_leaf_spot,0.7352941176470589
+Grape___Black_rot,63,0.7619047619047619,Grape___Black_rot,0.7619047619047619
