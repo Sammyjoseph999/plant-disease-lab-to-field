@@ -4,3 +4,4 @@ __pycache__/
 .ipynb_checkpoints/
 models/
 .DS_Store
+results/part_a/*_probs.npy
