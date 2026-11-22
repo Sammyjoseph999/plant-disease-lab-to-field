@@ -133,3 +133,74 @@ def bootstrap_ci(correct: Sequence[bool], groups: Sequence | None = None, n: int
             stats.append(sums[pick].sum() / counts[pick].sum())
     lo, hi = np.percentile(stats, [2.5, 97.5])
     return float(lo), float(hi)
+
+
+def tile_views(img: Image.Image, size: int = 224) -> torch.Tensor:
+    """The whole image plus its four overlapping quarter crops (each 60% of width and height),
+    all resized to `size`. Field photos often show many leaves; a crop can isolate one."""
+    img = img.convert("RGB")
+    w, h = img.size
+    cw, ch = int(w * 0.6), int(h * 0.6)
+    boxes = [(0, 0, w, h)] + [(x, y, x + cw, y + ch) for x in (0, w - cw) for y in (0, h - ch)]
+    tf = transforms.Compose([transforms.Resize((size, size)), transforms.ToTensor(), transforms.Normalize(MEAN, STD)])
+    return torch.stack([tf(img.crop(b)) for b in boxes])
+
+
+class Tiles(Dataset):
+    def __init__(self, paths: Sequence, labels: Sequence[int]):
+        self.paths, self.labels = list(paths), list(labels)
+
+    def __len__(self) -> int:
+        return len(self.paths)
+
+    def __getitem__(self, i):
+        return tile_views(Image.open(self.paths[i])), self.labels[i]
+
+
+@torch.no_grad()
+def predict_tiles(net: nn.Module, data: Tiles, dev: torch.device | None = None) -> np.ndarray:
+    """Probabilities per view, shape (n, 5, classes): view 0 is the whole image."""
+    dev = dev or device()
+    net.to(dev).eval()
+    out = []
+    for views, _ in DataLoader(data, batch_size=16):
+        b, v = views.shape[:2]
+        out.append(torch.softmax(net(views.flatten(0, 1).to(dev)), 1).cpu().view(b, v, -1))
+    return torch.cat(out).numpy()
+
+
+def combine_views(probs: np.ndarray, how: str = "mean") -> np.ndarray:
+    """'mean' averages the five views; 'confident' keeps the single most confident view."""
+    if how == "mean":
+        return probs.mean(1)
+    best = probs.max(2).argmax(1)
+    return probs[np.arange(len(probs)), best]
+
+
+@torch.no_grad()
+def embed(net: nn.Module, data: Dataset, batch_size: int = 128, workers: int = 0,
+          dev: torch.device | None = None) -> np.ndarray:
+    """Penultimate-layer features (the input to the final linear layer)."""
+    dev = dev or device()
+    head = net.classifier if hasattr(net, "classifier") else net.fc
+    if hasattr(net, "classifier"):
+        net.classifier = nn.Identity()
+    else:
+        net.fc = nn.Identity()
+    try:
+        net.to(dev).eval()
+        return torch.cat([net(x.to(dev)).cpu() for x, _ in DataLoader(data, batch_size=batch_size,
+                                                                      num_workers=workers)]).numpy()
+    finally:
+        if hasattr(net, "classifier"):
+            net.classifier = head
+        else:
+            net.fc = head
+
+
+def sample_k_per_class(labels: Sequence[int], k: int, seed: int = 0) -> np.ndarray:
+    """Indices of up to k examples of each class (all of them if a class has fewer)."""
+    labels = np.asarray(labels)
+    rng = np.random.default_rng(seed)
+    picks = [rng.permutation(np.flatnonzero(labels == c))[:k] for c in np.unique(labels)]
+    return np.sort(np.concatenate(picks))
