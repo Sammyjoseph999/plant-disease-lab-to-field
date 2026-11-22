@@ -1,6 +1,6 @@
 # Plant disease: from lab photos to field photos
 
-**Question.** Plant disease classifiers trained on PlantVillage report 99% accuracy. How much of that is real, how much survives on photos taken outside the lab, and what closes the gap?
+**Question.** Plant disease classifiers trained on PlantVillage report 99% accuracy. How much of that is real, how much survives on photos taken outside the lab, what closes the gap, and does it still work once shrunk for a phone?
 
 ![Accuracy](images/accuracy.png)
 
@@ -53,10 +53,29 @@ All scored on the same 222 clean PlantDoc test images (its test set minus anythi
 
 ![Grad-CAM](images/gradcam.png)
 
+## Results (part C): on a phone
+
+Core ML conversions, scored on the lab test set (7,818 images) and the clean field test set (222). Agreement is the share of images where the compressed model gives the same answer as the original. Latency is the median of 100 single-image runs on an Apple M5 Pro laptop (GPU/Neural Engine), not on a phone.
+
+| Model | Format | Size | Lab | Field | Agreement (lab / field) | Latency |
+|---|---|---|---|---|---|---|
+| Heavy augmentation | PyTorch, 32-bit | 16.4 MB | 98.1% | 36.9% | | 7.5 ms (MPS) |
+| | Core ML, 16-bit | 8.2 MB | 98.0% | 38.3% | 99.7% / 96.4% | 0.43 ms |
+| | Core ML, 8-bit | 4.3 MB | 98.0% | 37.4% | 99.8% / 97.3% | 0.42 ms |
+| | Core ML, 4-bit palette | 2.2 MB | 8.1% | 7.2% | 7.9% / 10.4% | 0.42 ms |
+| 20 field photos per class | PyTorch, 32-bit | 16.5 MB | 69.4% | 63.1% | | 7.4 ms (MPS) |
+| | Core ML, 8-bit | 4.3 MB | 69.0% | 61.7% | 96.4% / 96.8% | 0.42 ms |
+| 20 field photos + 200 lab photos per class | PyTorch, 32-bit | | 98.1% | 62.6% | | |
+
+- **8-bit Core ML is the format to ship:** a quarter of the size, under half a millisecond per image, the same answer as the original on 96–100% of images.
+- **4-bit compression after training breaks EfficientNet-B0.** A palette sweep: 8 bits agrees with the original on 95% of field images, 6 bits on 78%, 4 bits on 10%, and 18% even with a separate palette per 16 channels. Going that small would need compression-aware training.
+- **Fine-tuning on field photos alone makes the model forget the lab (98% to 69%).** Mixing 200 lab photos per class into the same run keeps the lab at 98.1% with no loss in the field (62.6% vs 63.1%). That replay model is the one to ship.
+- **Preprocessing moves field accuracy by several points.** Part C feeds full-size photos to the model; part B shrank them first. The part A model scores 31.5% on the clean field set one way and 27.0% the other, so comparisons are only made within one pipeline.
+
 ## Coming next
 
-- **Part C.** Int8 quantisation or Core ML export of the best model: size, latency and field accuracy on a phone-sized budget.
 - A frozen self-supervised backbone (DINOv2 or CLIP) as the probe, once its weights are added.
+- Compression-aware training for 4-bit weights, and timing on an actual phone.
 
 ## Method
 
@@ -85,6 +104,8 @@ PYTHONPATH=. python scripts/summarise_a.py
 PYTHONPATH=.:scripts python scripts/train_heavy.py   # part B
 PYTHONPATH=.:scripts python scripts/part_b.py
 PYTHONPATH=.:scripts python scripts/lab_check.py
+PYTHONPATH=.:scripts python scripts/part_c.py         # part C, macOS only (Core ML)
+PYTHONPATH=.:scripts python scripts/part_c_extra.py
 pytest -q
 ```
 
@@ -95,6 +116,7 @@ Then run `notebook.ipynb`.
 - One architecture, one training seed, three epochs (few-shot runs use three draws). The lab-vs-field gap is far larger than any of these would move, but the 1-point split effect could shift with other settings.
 - The leaf split relies on file names where the authors' map is missing (6 classes); about 4% of same-leaf pairs straddle a block edge there.
 - PlantDoc images often show several leaves or whole plants, while PlantVillage shows one leaf on a plain background. Test-time crops recover only part of the gap (3 points on top of heavy augmentation, not significant on its own).
+- Latency is measured on a laptop, not a phone; the PyTorch CPU figure (about 92 ms) is untuned eager PyTorch and is left out of the table.
 - The clean field test set is small (222 images, 3–12 per class), so per-class field numbers are noisy.
 
 ## License
