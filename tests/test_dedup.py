@@ -51,3 +51,24 @@ def test_pair_agreement():
     assert pair_agreement([0, 0, 1, 1], [0, 0, 1, 1])["precision"] == 1.0
     r = pair_agreement([0, 0, 0, 0], [0, 0, 1, 1])
     assert r["precision"] == 2 / 6 and r["recall"] == 1.0
+
+
+def test_shot_blocks_keep_consecutive_shots_together():
+    from plantlab.dedup import shot_blocks
+    names = ["a___RS_LB 4985.JPG", "b___RS_LB 4991 1.JPG", "c___RS_LB 5001.JPG", "d___FREC_Scab 4985.JPG", "odd.jpg"]
+    g = shot_blocks(names, block=50)
+    assert g[0] == g[1] != g[2] and g[0] != g[3] and g[4].startswith("single:")
+
+
+def test_leakage_counts_test_images_whose_leaf_is_in_train():
+    from plantlab.dedup import leakage
+    test = np.array([False, True, False, True, True])
+    leaves = ["x", "x", "y", "z", None]
+    assert leakage(test, leaves) == 0.5
+
+
+def test_merge_groups_joins_across_labellings():
+    from plantlab.dedup import merge_groups
+    blocks = ["b1", "b1", "b2", "b3"]
+    leaves = [None, "L", "L", None]
+    assert list(merge_groups(blocks, leaves)) == [0, 0, 0, 1]

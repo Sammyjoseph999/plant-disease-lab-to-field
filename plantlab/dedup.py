@@ -79,11 +79,10 @@ def group_split(labels: Sequence[str], groups: Sequence, test_frac: float = 0.2,
         uniq, counts = np.unique(keys[in_class], return_counts=True)
         perm = rng.permutation(len(uniq))
         target, taken, chosen = test_frac * in_class.sum(), 0, []
-        for i in perm:
-            if taken >= target:
-                break
-            chosen.append(uniq[i])
-            taken += counts[i]
+        for i in perm:  # take a group only if it brings the class closer to its target
+            if abs(taken + counts[i] - target) < abs(taken - target):
+                chosen.append(uniq[i])
+                taken += counts[i]
         test |= in_class & np.isin(keys, chosen)
     return test
 
@@ -107,3 +106,66 @@ def pair_agreement(pred: Iterable, true: Iterable) -> dict[str, float]:
     both, p, t = same_pairs(joint), same_pairs(pred), same_pairs(true)
     return {"precision": both / p if p else 1.0, "recall": both / t if t else 1.0,
             "pred_pairs": p, "true_pairs": t}
+
+
+def shot_blocks(filenames: Sequence[str], block: int = 50) -> np.ndarray:
+    """Group PlantVillage photos by camera sequence: '<uuid>___RS_LB 4985.JPG' has
+    series 'RS_LB' and shot number 4985. Photos of one leaf are consecutive shots, so
+    shots in the same run of `block` numbers share a group. A leaf can only be split
+    where it straddles a block edge. Names without a shot number form their own group."""
+    import re
+
+    out = []
+    for name in filenames:
+        stem = str(name).rsplit(".", 1)[0].split("___", 1)[-1]
+        m = re.match(r"^(.*?\D)\s*(\d+)(?:\D.*)?$", stem)  # first number after the series name;
+        # copies like 'RS_HL 5629 1' keep shot 5629
+        out.append(f"{m.group(1).strip().lower()}#{int(m.group(2)) // block}" if m else f"single:{stem}")
+    return np.asarray(out)
+
+
+def leakage(test: np.ndarray, groups: Sequence) -> float:
+    """Share of test images whose group (e.g. the same leaf) also has an image in train.
+    Images without a group (None/NaN) are ignored."""
+    groups = np.asarray(groups, dtype=object)
+    known = np.array([g is not None and g == g for g in groups])
+    train_groups = set(groups[known & ~test])
+    sel = known & test
+    return float(np.mean([g in train_groups for g in groups[sel]])) if sel.any() else 0.0
+
+
+def merge_groups(*labelings: Sequence) -> np.ndarray:
+    """Connected components when images sharing a label in ANY labelling are joined.
+    Missing labels (None/NaN) join nothing."""
+    n = len(labelings[0])
+    parent = list(range(n))
+
+    def find(i: int) -> int:
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    for labels in labelings:
+        first: dict = {}
+        for i, g in enumerate(labels):
+            if g is None or g != g:
+                continue
+            if g in first:
+                a, b = find(i), find(first[g])
+                if a != b:
+                    parent[max(a, b)] = min(a, b)
+            else:
+                first[g] = i
+    roots = [find(i) for i in range(n)]
+    ids: dict = {}
+    return np.array([ids.setdefault(r, len(ids)) for r in roots])
+
+
+def leaf_or_block(classes: Sequence[str], filenames: Sequence[str], leaves: Sequence, block: int = 100) -> np.ndarray:
+    """Split groups for PlantVillage: the authors' leaf id where their map has one, otherwise
+    the class's run of `block` consecutive shots. (Joining the two chains whole classes
+    together, because some leaf ids span shots far apart.)"""
+    blocks = shot_blocks(filenames, block)
+    return np.array([leaf if isinstance(leaf, str) else f"{c}|{b}"
+                     for c, b, leaf in zip(classes, blocks, leaves)])
