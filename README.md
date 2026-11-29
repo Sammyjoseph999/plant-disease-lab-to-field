@@ -37,17 +37,22 @@ All scored on the same 222 clean PlantDoc test images (its test set minus anythi
 | Linear probe on frozen ImageNet features, trained on lab photos | 0 | 32.4% |
 | Heavy augmentation | 0 | 33.8% |
 | Heavy augmentation + averaged test-time crops | 0 | 36.9% |
+| Linear probe on frozen DINOv2-small features, trained on lab photos | 0 | **46.4%** |
 | Fine-tune from ImageNet | 5 | 34.8% (31.5–37.8) |
 | Fine-tune the lab model | 5 | 45.5% (41.9–49.1) |
+| Linear probe on frozen DINOv2-small features | 5 | 50.0% (44.1–53.2) |
 | Fine-tune the lab model | 10 | 49.5% (46.8–52.3) |
+| Linear probe on frozen DINOv2-small features | 10 | 58.0% (55.9–59.9) |
 | Fine-tune from ImageNet | 20 | 58.3% (55.4–60.8) |
 | Fine-tune the lab model | 20 | 62.3% (60.8–63.5) |
+| Linear probe on frozen DINOv2-small features | 20 | 62.9% (61.3–65.8) |
 
 ![Few-shot](images/few_shot.png)
 
+- **Self-supervised features transfer best.** DINOv2-small, pre-trained without labels on a broad image collection, with only a linear probe on top: 46.4% in the field from lab photos alone, against 36.9% for the best other label-free method. With 5 or 10 field photos per class it beats fine-tuning the whole lab model on the same photos; at 20 per class the two are level.
 - **Heavy augmentation and test-time crops help, for free.** Together they add 9.9 points in the field (paired 95% interval 4.1–16.2) and cost nothing in the lab (98.1% vs 98.3%). The model is still wrong about two times in three.
 - **Fine-tuning on lab photos makes the features worse for the field.** A linear probe on frozen ImageNet features trained on lab photos beats the fine-tuned lab model (32.4% vs 27.0%, not tested for significance); a probe on the fine-tuned model's own features does worst (23.0%).
-- **A few field labels beat every lab-only fix.** Fine-tuning the lab model on 5 field photos per class (about 140 in all) adds 12.2 points over the best label-free method (seed 0; paired interval 4.5–19.8). With 20 per class it reaches 62%.
+- **Field labels add the most.** Fine-tuning the lab model on 5 field photos per class (about 140 in all) adds 12.2 points over heavy augmentation with crops (seed 0; paired interval 4.5–19.8). With 20 per class it reaches 62%.
 - **The lab model is still a good starting point when labels are scarce:** 10.7 points ahead of ImageNet at 5 per class, 4.0 at 20.
 - **Grad-CAM shows some right answers for the wrong reason.** In the notebook's examples, correct field answers for tomato late blight and grape black rot have their heat on the fruit, not the diseased leaf. A dozen heat maps are anecdotes, so the fixes are judged by accuracy.
 
@@ -74,7 +79,6 @@ Core ML conversions, scored on the lab test set (7,818 images) and the clean fie
 
 ## Coming next
 
-- A frozen self-supervised backbone (DINOv2 or CLIP) as the probe, once its weights are added.
 - Compression-aware training for 4-bit weights, and timing on an actual phone.
 
 ## Method
@@ -104,6 +108,7 @@ PYTHONPATH=. python scripts/summarise_a.py
 PYTHONPATH=.:scripts python scripts/train_heavy.py   # part B
 PYTHONPATH=.:scripts python scripts/part_b.py
 PYTHONPATH=.:scripts python scripts/lab_check.py
+PYTHONPATH=.:scripts python scripts/dinov2_probe.py   # downloads facebook/dinov2-small (Apache 2.0)
 PYTHONPATH=.:scripts python scripts/part_c.py         # part C, macOS only (Core ML)
 PYTHONPATH=.:scripts python scripts/part_c_extra.py
 pytest -q
@@ -121,4 +126,4 @@ Then run `notebook.ipynb`.
 
 ## License
 
-MIT for the code. The datasets keep their own licences.
+MIT for the code. The datasets keep their own licences. Figures that show dataset photos (`images/gradcam.png` and the notebook's Grad-CAM cell) contain PlantVillage photos (CC BY-SA 3.0) and PlantDoc photos (CC BY 4.0, collected from the web by its authors), and are shared under CC BY-SA 3.0 with attribution to both datasets.
