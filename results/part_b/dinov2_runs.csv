@@ -1,0 +1,11 @@
+method,field_labels_per_class,seed,accuracy
+Linear probe on frozen DINOv2-small features,0,0,0.46396396396396394
+Linear probe on frozen DINOv2-small features,5,0,0.527027027027027
+Linear probe on frozen DINOv2-small features,5,1,0.44144144144144143
+Linear probe on frozen DINOv2-small features,5,2,0.5315315315315315
+Linear probe on frozen DINOv2-small features,10,0,0.5990990990990991
+Linear probe on frozen DINOv2-small features,10,1,0.5585585585585585
+Linear probe on frozen DINOv2-small features,10,2,0.581081081081081
+Linear probe on frozen DINOv2-small features,20,0,0.6576576576576577
+Linear probe on frozen DINOv2-small features,20,1,0.6171171171171171
+Linear probe on frozen DINOv2-small features,20,2,0.6126126126126126
